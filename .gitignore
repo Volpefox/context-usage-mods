@@ -1,0 +1,16 @@
+node_modules/
+dist/
+/.claude/*
+CLAUDE.md
+.venv/
+__pycache__/
+*.pyc
+.env
+*.log
+.coverage
+coverage.xml
+htmlcov/
+.mypy_cache/
+.pytest_cache/
+dist/
+build/

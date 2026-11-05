@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Goku-context</title>
+<style>
+  :root { color-scheme: dark; --aura: 170 215 255; --ink: #f4efe6; --mute: #8d8a99; --bg: #0d0c14; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: "Bahnschrift", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    display: grid; grid-template-columns: minmax(320px, 1.15fr) minmax(300px, 1fr); min-height: 100vh;
+  }
+  /* ---------- palco ---------- */
+  .stage { position: relative; overflow: hidden; display: grid; place-items: center; isolation: isolate;
+    background: radial-gradient(120% 90% at 50% 100%, rgb(var(--aura) / .22), transparent 60%), #0a0910;
+    transition: background .8s; }
+  .stage::before { /* pavimento */
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 22%; z-index: -1;
+    background: repeating-linear-gradient(90deg, rgb(var(--aura) / .10) 0 2px, transparent 2px 48px),
+                linear-gradient(to top, rgb(var(--aura) / .18), transparent);
+    transform-origin: bottom; transform: perspective(300px) rotateX(55deg);
+  }
+  .figure { position: relative; width: min(78%, 62vh); aspect-ratio: 1; }
+  .figure img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated;
+    filter: drop-shadow(0 0 28px rgb(var(--aura) / .55)); will-change: transform, filter, opacity; }
+  .figure img.photo { /* la scena "sconfitto" ha uno sfondo: la teniamo come una cartolina */
+    object-fit: cover; border: 3px solid rgb(var(--aura) / .8); border-radius: 4px; inset: 14% 4%; width: 92%; height: 72%; }
+  .flash { position: absolute; inset: 0; pointer-events: none; opacity: 0;
+    background: radial-gradient(circle at 50% 62%, #fff 0, rgb(var(--aura) / .9) 14%, rgb(var(--aura) / 0) 55%); }
+  .rings { position: absolute; left: 50%; top: 62%; width: 0; height: 0; pointer-events: none; }
+  .rings i { position: absolute; border: 3px solid rgb(var(--aura)); border-radius: 50%; opacity: 0; translate: -50% -50%; width: 100px; height: 100px; }
+  .caption { position: absolute; left: 24px; bottom: 20px; right: 24px; display: flex; justify-content: space-between; align-items: end; gap: 16px; }
+  .caption .form { font-size: clamp(1.4rem, 3.2vw, 2.4rem); font-weight: 800; letter-spacing: -.01em; line-height: 1; }
+  .caption .note { color: var(--mute); font-size: .95rem; text-align: right; max-width: 22ch; }
+
+  /* ---------- pannello ---------- */
+  .panel { padding: clamp(20px, 4vw, 48px); display: flex; flex-direction: column; justify-content: center; gap: 28px; border-left: 1px solid #25222f; }
+  .big { display: flex; align-items: baseline; gap: 10px; }
+  .big .num { font-size: clamp(5rem, 14vw, 9rem); font-weight: 800; line-height: .85; letter-spacing: -.04em; font-variant-numeric: tabular-nums;
+    color: rgb(var(--aura)); transition: color .6s; }
+  .big .unit { font-size: 2rem; color: var(--mute); }
+  .big .lbl { margin-left: auto; color: var(--mute); max-width: 14ch; text-align: right; }
+
+  .track { position: relative; height: 56px; }
+  .track .seg { position: absolute; top: 0; height: 22px; border-radius: 3px; background: rgb(var(--c) / .16); overflow: hidden; }
+  .track .seg > b { position: absolute; inset: 0; width: 0; background: rgb(var(--c)); transition: width .9s cubic-bezier(.2,.8,.2,1); }
+  .track .seg.on { outline: 2px solid rgb(var(--c)); outline-offset: 2px; }
+  .track .tick { position: absolute; top: 30px; font-size: .72rem; color: var(--mute); translate: -50% 0; font-variant-numeric: tabular-nums; }
+  .track .tick.on { color: var(--ink); font-weight: 700; }
+
+  dl { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px 24px; }
+  dt { color: var(--mute); font-size: .85rem; margin-bottom: 2px; }
+  dd { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .status { display: flex; align-items: center; gap: 10px; color: var(--mute); font-size: .9rem; min-height: 1.4em; }
+  .status .dot { width: 9px; height: 9px; border-radius: 50%; background: #5b586b; }
+  .status.live .dot { background: #5be37d; box-shadow: 0 0 0 0 #5be37d99; animation: ping 2s infinite; }
+  .status.stale .dot { background: #e0a43c; }
+  @keyframes ping { 70% { box-shadow: 0 0 0 9px #5be37d00; } 100% { box-shadow: 0 0 0 0 #5be37d00; } }
+
+  .demo { border-top: 1px solid #25222f; padding-top: 18px; display: grid; gap: 10px; }
+  .demo label { color: var(--mute); font-size: .85rem; display: flex; justify-content: space-between; }
+  .demo input[type=range] { width: 100%; accent-color: rgb(var(--aura)); }
+  .demo .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { font: inherit; color: var(--ink); background: #1b1926; border: 1px solid #36324a; border-radius: 6px; padding: 7px 12px; cursor: pointer; }
+  button:hover { border-color: rgb(var(--aura)); }
+  button:focus-visible, input:focus-visible { outline: 2px solid rgb(var(--aura)); outline-offset: 2px; }
+  button[aria-pressed=true] { background: rgb(var(--aura) / .18); border-color: rgb(var(--aura)); }
+
+  /* ---------- conversazione seguita ---------- */
+  .picker { display: grid; gap: 6px; }
+  .picker label { color: var(--mute); font-size: .85rem; }
+  select { font: inherit; color: var(--ink); background: #1b1926; border: 1px solid #36324a; border-radius: 6px; padding: 8px 10px; width: 100%; }
+  select:focus-visible { outline: 2px solid rgb(var(--aura)); outline-offset: 2px; }
+
+  /* ---------- senzu ---------- */
+  .beans { display: flex; gap: 6px; align-items: center; min-height: 18px; margin-top: -14px; }
+  .beans svg { width: 24px; height: 17px; }
+  .beans .more { color: var(--mute); font-size: .85rem; font-variant-numeric: tabular-nums; }
+  .senzu { position: absolute; left: 50%; top: 48%; width: clamp(70px, 12vw, 120px); translate: -50% -50%; opacity: 0; pointer-events: none; z-index: 2;
+    filter: drop-shadow(0 0 18px #7cc84ecc); }
+  .senzu svg { width: 100%; height: auto; display: block; }
+
+  @media (max-width: 760px) { body { grid-template-columns: 1fr; } .stage { min-height: 56vh; } .panel { border-left: 0; border-top: 1px solid #25222f; } }
+  @media (prefers-reduced-motion: reduce) { .track .seg > b, .stage { transition: none; } .status.live .dot { animation: none; } }
+</style>
+</head>
+<body>
+  <section class="stage" id="stage" aria-label="Forma attuale">
+    <div class="figure" id="figure"></div>
+    <div class="flash" id="flash"></div>
+    <div class="senzu" id="senzu" aria-hidden="true"></div>
+    <div class="rings" id="rings"><i></i><i></i><i></i></div>
+    <div class="caption" aria-live="polite">
+      <div class="form" id="formName">—</div>
+      <div class="note" id="formNote"></div>
+    </div>
+  </section>
+
+  <main class="panel">
+    <div class="big">
+      <span class="num" id="num">0</span><span class="unit">%</span>
+      <span class="lbl">del contesto è pieno</span>
+    </div>
+    <div class="track" id="track" role="img" aria-label="Barra del contesto con le otto forme"></div>
+    <div class="beans" id="beans"></div>
+    <dl>
+      <div><dt>Token usati</dt><dd id="used">—</dd></div>
+      <div><dt>Token rimasti</dt><dd id="left">—</dd></div>
+      <div><dt>Prossima forma</dt><dd id="next">—</dd></div>
+      <div><dt>Modello</dt><dd id="model">—</dd></div>
+    </dl>
+    <div class="picker">
+      <label for="session">Conversazione seguita</label>
+      <select id="session"><option value="">Automatica: l'ultima attiva</option></select>
+    </div>
+    <div class="status" id="status"><span class="dot"></span><span id="statusText">In attesa di Claude Code…</span></div>
+
+    <div class="demo">
+      <label for="slider"><span>Prova le trasformazioni</span><output id="sliderOut">0%</output></label>
+      <input type="range" id="slider" min="0" max="100" step="1" value="0">
+      <div class="row">
+        <button id="btnLive" aria-pressed="true">Dati reali</button>
+        <button id="btnPlay" aria-pressed="false">Riproduci tutto</button>
+      </div>
+    </div>
+  </main>
+
+<script src="/stages.js"></script>
+<script>
+(() => {
+  const { STAGES, stageIndexFor, stageEnd } = window.GOKU_STAGES;
+  const $ = (id) => document.getElementById(id);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fmt = (n) => n == null ? '—' : n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n.toLocaleString('it-IT');
+
+  // ---------- barra a 8 segmenti ----------
+  const track = $('track'), segs = [], ticks = [];
+  STAGES.forEach((s, i) => {
+    const seg = document.createElement('div'); seg.className = 'seg';
+    seg.style.left = s.from + '%'; seg.style.width = `calc(${stageEnd(i) - s.from}% - 3px)`; seg.style.setProperty('--c', s.rgb.join(' '));
+    seg.title = s.name; seg.innerHTML = '<b></b>'; track.appendChild(seg); segs.push(seg);
+    const t = document.createElement('span'); t.className = 'tick'; t.style.left = s.from + '%'; t.textContent = s.from + '%';
+    track.appendChild(t); ticks.push(t);
+  });
+
+  // ---------- senzu ----------
+  const SENZU_RGB = '124 200 78';
+  const BEAN_SVG = '<svg viewBox="0 0 64 44" aria-hidden="true"><ellipse cx="32" cy="22" rx="28" ry="17" fill="#7cc84e" stroke="#24451a" stroke-width="4"/>'
+    + '<ellipse cx="21" cy="15" rx="10" ry="5" fill="#d6f5a0"/><path d="M17 32 Q32 39 47 31" stroke="#4f8f30" stroke-width="4" fill="none" stroke-linecap="round"/></svg>';
+  $('senzu').innerHTML = BEAN_SVG;
+  function renderBeans(n) { // un fagiolino per senzu preso, come sotto la barra della statusline
+    const el = $('beans'); n = n || 0;
+    el.innerHTML = BEAN_SVG.repeat(Math.min(n, 5)) + (n > 5 ? `<span class="more">×${n}</span>` : '');
+    el.title = n ? `Senzu presi: ${n} (/compact o /clear)` : '';
+    el.setAttribute('aria-label', n ? `Senzu presi: ${n}` : '');
+  }
+
+  // ---------- figura + transizione ----------
+  const figure = $('figure');
+  let currentImg = null, currentIdx = -1, busy = false;
+  const preload = STAGES.map((s) => { const i = new Image(); i.src = '/img/' + s.file; return i; });
+  function makeImg(i) {
+    const im = document.createElement('img'); im.src = '/img/' + STAGES[i].file; im.alt = STAGES[i].name;
+    if (STAGES[i].id === 'defeated') im.classList.add('photo');
+    return im;
+  }
+  function paintStage(i) {
+    const s = STAGES[i];
+    document.documentElement.style.setProperty('--aura', s.rgb.join(' '));
+    $('formName').textContent = s.name; $('formNote').textContent = s.note;
+    segs.forEach((el, k) => el.classList.toggle('on', k === i));
+    ticks.forEach((el, k) => el.classList.toggle('on', k === i));
+  }
+
+  async function transitionTo(next, opts = {}) {
+    if (currentIdx === -1) { // primo disegno, senza effetti
+      currentImg = makeImg(next); figure.appendChild(currentImg); currentIdx = next; paintStage(next); return;
+    }
+    if (opts.senzu) return senzuTo(next);
+    if (next === currentIdx) return;
+    if (opts.quick) { // cambio di conversazione: niente trasformazione, solo dissolvenza
+      const old = currentImg, incoming = makeImg(next);
+      currentIdx = next; paintStage(next); incoming.style.opacity = 0; figure.appendChild(incoming); currentImg = incoming;
+      incoming.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, fill: 'forwards' });
+      await old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: 'forwards' }).finished;
+      old.remove(); incoming.style.opacity = 1; return;
+    }
+    const goingUp = next > currentIdx; // più contesto pieno = forma più debole
+    const old = currentImg, incoming = makeImg(next);
+    currentIdx = next; paintStage(next);
+    incoming.style.opacity = 0; figure.appendChild(incoming); currentImg = incoming;
+
+    if (reduce) { // solo dissolvenza
+      incoming.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, fill: 'forwards' });
+      await old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: 'forwards' }).finished;
+      old.remove(); incoming.style.opacity = 1; return;
+    }
+    const E = 'cubic-bezier(.2,.8,.2,1)';
+    // 1) la forma vecchia si carica: trema e si accende di bianco
+    const shake = old.animate([
+      { transform: 'translate(0,0) scale(1)', filter: 'brightness(1)' },
+      { transform: 'translate(-6px,2px) scale(1.04)', filter: 'brightness(1.6) saturate(.6)', offset: .25 },
+      { transform: 'translate(6px,-2px) scale(1.07)', filter: 'brightness(2.4) saturate(.3)', offset: .5 },
+      { transform: 'translate(-4px,0) scale(1.1)', filter: 'brightness(4) saturate(0)', offset: .8 },
+      { transform: 'translate(0,0) scale(1.14)', filter: 'brightness(8) saturate(0)' },
+    ], { duration: 750, easing: 'ease-in', fill: 'forwards' });
+    await shake.finished;
+
+    // 2) lampo + onde d'urto nel colore della nuova forma
+    old.remove();
+    const flash = $('flash').animate([{ opacity: 0 }, { opacity: 1, offset: .18 }, { opacity: 0 }], { duration: 900, easing: 'ease-out' });
+    [...$('rings').children].forEach((r, k) => r.animate(
+      [{ opacity: .9, scale: .2 }, { opacity: 0, scale: goingUp ? 7 : 5 }], { duration: 1100, delay: k * 140, easing: E }));
+    // 3) la nuova forma esce dal bianco; se si va verso la sconfitta, "cade" invece di esplodere
+    const enter = goingUp && STAGES[next].id === 'defeated' || (goingUp && next > 4)
+      ? [{ opacity: 1, transform: 'translateY(-14%) scale(1.25)', filter: 'brightness(8) saturate(0)' }, { opacity: 1, transform: 'translateY(0) scale(1)', filter: 'brightness(1)' }]
+      : [{ opacity: 1, transform: 'scale(.55)', filter: 'brightness(9) saturate(0)' }, { opacity: 1, transform: 'scale(1.08)', filter: 'brightness(2)', offset: .45 }, { opacity: 1, transform: 'scale(1)', filter: 'brightness(1)' }];
+    const a = incoming.animate(enter, { duration: 950, easing: E, fill: 'forwards' });
+    document.body.animate([{ translate: '0 0' }, { translate: '0 3px', offset: .1 }, { translate: '-3px 0', offset: .2 }, { translate: '2px -2px', offset: .3 }, { translate: '0 0' }], { duration: 400, delay: 80 });
+    await Promise.all([a.finished, flash.finished]);
+    incoming.style.opacity = 1; a.cancel(); incoming.style.opacity = 1;
+  }
+
+  // Senzu: Goku si spegne, il fagiolo cade al centro e si accende, lampo e onde verdi, e torna in forma.
+  async function senzuTo(next) {
+    const old = currentImg, incoming = makeImg(next), bean = $('senzu');
+    document.documentElement.style.setProperty('--aura', SENZU_RGB);
+    $('formName').textContent = 'Senzu!'; $('formNote').textContent = 'Contesto liberato: si riparte';
+    if (reduce) {
+      incoming.style.opacity = 0; figure.appendChild(incoming);
+      incoming.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, fill: 'forwards' });
+      await old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, fill: 'forwards' }).finished;
+      old.remove(); incoming.style.opacity = 1; currentImg = incoming; currentIdx = next;
+      await new Promise((r) => setTimeout(r, 900)); paintStage(next); return;
+    }
+    const E = 'cubic-bezier(.2,.8,.2,1)';
+    // 1) la forma vecchia si spegne e si abbassa; il fagiolo cade dall'alto e rimbalza
+    old.animate([{ filter: 'brightness(1) saturate(1)', transform: 'none' }, { filter: 'brightness(.35) saturate(.3)', transform: 'translateY(3%) scale(.97)' }],
+      { duration: 500, easing: 'ease-out', fill: 'forwards' });
+    await bean.animate([
+      { opacity: 1, transform: 'translateY(-70vh) rotate(-35deg)' },
+      { opacity: 1, transform: 'translateY(0) rotate(8deg)', offset: .62 },
+      { opacity: 1, transform: 'translateY(-6vh) rotate(-4deg)', offset: .8 },
+      { opacity: 1, transform: 'translateY(0) rotate(0deg)' },
+    ], { duration: 900, easing: 'ease-in', fill: 'forwards' }).finished;
+    // 2) il fagiolo si accende: lampo e onde d'urto verdi
+    const glow = bean.animate([{ opacity: 1, transform: 'scale(1)', filter: 'brightness(1) drop-shadow(0 0 18px #7cc84e)' },
+      { opacity: 1, transform: 'scale(1.35)', filter: 'brightness(2.2) drop-shadow(0 0 60px #b9ff8a)' }], { duration: 550, easing: 'ease-in', fill: 'forwards' });
+    await glow.finished;
+    const flash = $('flash').animate([{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 0 }], { duration: 1000, easing: 'ease-out' });
+    [...$('rings').children].forEach((r, k) => r.animate([{ opacity: .9, scale: .2 }, { opacity: 0, scale: 6 }], { duration: 1100, delay: k * 140, easing: E }));
+    old.remove(); bean.animate([{ opacity: 1, transform: 'scale(1.35)' }, { opacity: 0, transform: 'scale(.2)' }], { duration: 300, fill: 'forwards' });
+    // 3) torna in forma: la nuova sale dal bianco
+    incoming.style.opacity = 0; figure.appendChild(incoming); currentImg = incoming; currentIdx = next;
+    const a = incoming.animate([{ opacity: 1, transform: 'scale(.6)', filter: 'brightness(7) saturate(0)' },
+      { opacity: 1, transform: 'scale(1.08)', filter: 'brightness(1.8)', offset: .5 }, { opacity: 1, transform: 'scale(1)', filter: 'brightness(1)' }],
+      { duration: 1000, easing: E, fill: 'forwards' });
+    await Promise.all([a.finished, flash.finished]);
+    incoming.style.opacity = 1; a.cancel(); bean.getAnimations().forEach((x) => x.cancel());
+    await new Promise((r) => setTimeout(r, 700)); // "Senzu!" resta un attimo, poi il nome della forma
+    paintStage(next);
+  }
+
+  // ---------- render ----------
+  let shown = 0, target = 0, mode = 'live', playTimer = null, latest = null;
+  function setTarget(pct, opts) { target = Math.max(0, Math.min(100, pct)); queueStage(stageIndexFor(target), opts); }
+  let queued = null;
+  async function queueStage(i, opts = {}) { // le transizioni non si sovrappongono: se arrivano più cambi, si salta all'ultimo
+    if (busy) { if (opts.senzu || !queued || !queued.opts.senzu) queued = { i, opts }; return; }
+    busy = true; await transitionTo(i, opts); busy = false;
+    if (queued !== null) { const q = queued; queued = null; if (q.i !== currentIdx || q.opts.senzu) queueStage(q.i, q.opts); }
+  }
+  function tick() { // il numero scorre verso il valore reale
+    shown += (target - shown) * 0.12; if (Math.abs(target - shown) < .05) shown = target;
+    $('num').textContent = Math.round(shown);
+    segs.forEach((el, k) => {
+      const s = STAGES[k], f = Math.max(0, Math.min(1, (shown - s.from) / (stageEnd(k) - s.from)));
+      el.firstChild.style.width = (f * 100) + '%';
+    });
+    requestAnimationFrame(tick);
+  }
+
+  function renderInfo(d) {
+    const idx = stageIndexFor(target);
+    $('used').textContent = fmt(d && d.tokensUsed);
+    $('left').textContent = d && d.contextSize != null && d.tokensUsed != null ? fmt(Math.max(0, d.contextSize - d.tokensUsed)) : '—';
+    $('model').textContent = (d && d.model) || '—';
+    $('next').textContent = idx + 1 < STAGES.length ? `${STAGES[idx + 1].name} tra ${Math.max(0, Math.ceil(stageEnd(idx) - target))}%` : 'Nessuna: è l\'ultima';
+  }
+
+  // ---------- conversazione seguita ----------
+  // "" = automatica (l'ultima sessione che ha disegnato la statusline); altrimenti l'id di una sessione.
+  const q0 = new URLSearchParams(location.search);
+  let pinned = q0.get('session') ?? (localStorage.getItem('goku-session') || '');
+  let lastSession = null, lastSenzuAt = null, followNote = '';
+  // La statusline ridisegna ogni secondo: 15 s senza dati vogliono dire Claude Code fermo, in attesa o chiuso di colpo.
+  // "Chiusa" invece arriva dall'hook SessionEnd, quindi è certa.
+  const LIVE_MS = 15000;
+  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const span = (ms) => ms < 60000 ? `${Math.max(1, Math.round(ms / 1000))} s` : ms < 3600000 ? `${Math.round(ms / 60000)} min` : `${Math.round(ms / 3600000)} h`;
+  const ago = (ms) => ms < 5000 ? 'adesso' : `${span(ms)} fa`;
+  // motivo della chiusura, se dice qualcosa in più ("other" è il caso generico, per esempio la finestra chiusa)
+  const REASONS = { prompt_input_exit: 'uscita', clear: 'dopo /clear', logout: 'logout', resume: 'passata a un\'altra sessione' };
+  const reason = (e) => (REASONS[e.reason] ? ` (${REASONS[e.reason]})` : '');
+  function liveness(d) { // 'live' | 'ended' | 'stale'
+    if (d.ended) return 'ended';
+    return d.ageMs < LIVE_MS ? 'live' : 'stale';
+  }
+  function setPinned(id) {
+    pinned = id || ''; localStorage.setItem('goku-session', pinned);
+    const u = new URL(location.href); if (pinned) u.searchParams.set('session', pinned); else u.searchParams.delete('session');
+    history.replaceState(null, '', u);
+  }
+  async function refreshSessions() {
+    let list = [];
+    try { list = await (await fetch('/api/sessions', { cache: 'no-store' })).json(); } catch (_) { return; }
+    const sel = $('session');
+    const opts = [`<option value="">Automatica: l'ultima attiva</option>`];
+    for (const s of list) {
+      const name = s.project || 'senza cartella', l = liveness(s);
+      const when = l === 'live' ? 'attiva' : l === 'ended' ? `chiusa ${ago(s.endedAgoMs ?? s.ageMs)}` : `nessun aggiornamento da ${span(s.ageMs)}`;
+      opts.push(`<option value="${esc(s.id)}">${esc(name)} · ${esc(s.model || '?')} · ${Math.round(s.pct)}% · ${when}</option>`);
+    }
+    if (pinned && !list.some((s) => s.id === pinned)) opts.push(`<option value="${esc(pinned)}">sessione ${esc(pinned.slice(0, 8))} (nessun dato recente)</option>`);
+    if (document.activeElement !== sel) { sel.innerHTML = opts.join(''); sel.value = pinned; } // non rifare il menu mentre lo stai usando
+  }
+  $('session').addEventListener('change', (e) => { setPinned(e.target.value); followNote = ''; poll(); refreshSessions(); });
+
+  async function poll() {
+    if (mode !== 'live') return;
+    try {
+      const d = await (await fetch(pinned ? `/api/state?session=${encodeURIComponent(pinned)}` : '/api/state', { cache: 'no-store' })).json();
+      latest = d;
+      const st = $('status');
+      if (d.empty || d.error) {
+        st.className = 'status'; renderInfo(null); renderBeans(0);
+        $('statusText').textContent = pinned ? 'Nessun dato per questa conversazione: scegline un\'altra o torna ad Automatica' : 'In attesa di Claude Code… (la statusline non ha ancora scritto nulla)';
+        return;
+      }
+      if (d.followedFrom) { setPinned(d.id); followNote = 'dopo /clear seguo la conversazione nuova'; refreshSessions(); }
+      const switched = lastSession !== null && d.id !== lastSession && !(d.senzuTransition && d.transitionAt !== lastSenzuAt);
+      const newSenzu = d.senzuTransition && d.transitionAt && d.transitionAt !== lastSenzuAt;
+      if (newSenzu) lastSenzuAt = d.transitionAt;
+      if (newSenzu && currentIdx !== -1) setTarget(d.pct, { senzu: true });
+      else setTarget(d.pct, switched ? { quick: true } : {});
+      lastSession = d.id;
+      renderInfo(d); renderBeans(d.senzu);
+      const l = liveness(d);
+      st.className = 'status' + (l === 'live' ? ' live' : l === 'stale' ? ' stale' : '');
+      const where = d.project ? ' · ' + d.project : '';
+      $('statusText').textContent = (l === 'live' ? `Sessione attiva${where}`
+        : l === 'ended' ? `Conversazione chiusa ${ago(d.endedAgoMs ?? d.ageMs)}${reason(d.ended)}${where}`
+        : `Nessun aggiornamento da ${span(d.ageMs)}${where}: Claude Code è fermo, in attesa o è stato chiuso`) + (followNote ? ` (${followNote})` : '');
+    } catch (e) { $('status').className = 'status'; $('statusText').textContent = 'Server non raggiungibile'; }
+  }
+
+  // ---------- prova manuale ----------
+  const slider = $('slider');
+  function setMode(m) {
+    mode = m; $('btnLive').setAttribute('aria-pressed', m === 'live'); $('btnPlay').setAttribute('aria-pressed', m === 'play');
+    clearInterval(playTimer);
+    if (m === 'live') poll();
+  }
+  slider.addEventListener('input', () => {
+    if (mode !== 'demo') { setMode('demo'); $('btnLive').setAttribute('aria-pressed', 'false'); }
+    $('sliderOut').textContent = slider.value + '%'; setTarget(+slider.value); renderInfo({ tokensUsed: Math.round(+slider.value * 2000), contextSize: 200000, model: 'prova' });
+    $('status').className = 'status'; $('statusText').textContent = 'Modalità prova: non stai guardando dati reali';
+  });
+  $('btnLive').onclick = () => setMode('live');
+  $('btnPlay').onclick = () => {
+    setMode('play'); let p = 0; slider.value = 0;
+    $('status').className = 'status'; $('statusText').textContent = 'Riproduzione della sequenza completa';
+    playTimer = setInterval(() => {
+      p += 1; if (p > 100) { clearInterval(playTimer); return; }
+      slider.value = p; $('sliderOut').textContent = p + '%'; setTarget(p); renderInfo({ tokensUsed: p * 2000, contextSize: 200000, model: 'prova' });
+    }, 140);
+  };
+  // ?pct=NN apre direttamente a una percentuale (comodo per test e screenshot)
+  const q = new URLSearchParams(location.search);
+  if (q.has('pct')) { mode = 'demo'; $('btnLive').setAttribute('aria-pressed', 'false'); slider.value = q.get('pct'); $('sliderOut').textContent = q.get('pct') + '%'; shown = +q.get('pct'); setTarget(+q.get('pct')); renderInfo({ tokensUsed: q.get('pct') * 2000, contextSize: 200000, model: 'prova' }); $('statusText').textContent = 'Modalità prova'; }
+  else { refreshSessions(); poll(); setInterval(poll, 1000); setInterval(refreshSessions, 3000); }
+  requestAnimationFrame(tick);
+  window.__goku = { setTarget, renderBeans, get idx() { return currentIdx; }, get busy() { return busy; }, get pinned() { return pinned; } };
+})();
+</script>
+</body>
+</html>
