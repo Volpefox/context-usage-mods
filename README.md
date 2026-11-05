@@ -102,3 +102,13 @@ node scripts/test.js     # test automatici
 node scripts/demo.js     # scorre 0→100% nel terminale, con le transizioni
 node scripts/demo.js --senzu   # in fondo simula un /clear e mostra il senzu
 ```
+
+## Disclaimer / Note Legali
+
+Questo progetto è un'estensione amatoriale non ufficiale e non è in alcun modo affiliato, autorizzato, sponsorizzato o approvato dai detentori dei diritti di *Dragon Ball*. 
+
+* **Diritti d'autore:** Il personaggio di Goku, le sue trasformazioni, i nomi e tutti i riferimenti relativi all'universo di *Dragon Ball* sono di proprietà di **Akira Toriyama**, **Bird Studio**, **Shueisha**, **Toei Animation** e dei rispettivi aventi diritto.
+* **Asset multimediali:** Tutti gli asset visivi, le immagini, le GIF e le pixel art utilizzate o elaborate all'interno di questo software appartengono ai legittimi proprietari e sono utilizzati esclusivamente sotto la logica del *fair use*.
+* **Scopo del progetto:** Questa mod è stata realizzata esclusivamente a scopo dimostrativo, didattico e di intrattenimento, per illustrare le possibilità di personalizzazione della statusline e lo sviluppo di estensioni/widget per *Claude Code*. Non vi è alcun fine di lucro.
+
+Se sei un detentore dei diritti e desideri la rimozione di specifici asset o dell'intero repository, ti invito a contattarmi aprendo una Issue.
