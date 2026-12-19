@@ -4,6 +4,9 @@
   "description": "Statusline e widget per Claude Code: Goku cambia forma man mano che il contesto si riempie.",
   "private": true,
   "license": "MIT",
+  "bin": {
+    "ccmod": "bin/ccmod.js"
+  },
   "engines": {
     "node": ">=18"
   },
@@ -14,7 +17,8 @@
     "sprites": "python scripts/draw-sprites.py --preview",
     "demo": "node scripts/demo.js",
     "test-old": "node scripts/test.js",
-    "test": "jest"
+    "test": "jest",
+    "test-launcher": "node --test scripts/test-launcher.js"
   },
   "devDependencies": {
     "jest": "^30.5.2",

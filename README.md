@@ -7,6 +7,27 @@ Ha due parti, indipendenti:
 - **Statusline** nel terminale, sotto il prompt di Claude Code. Sprite pixel art a colori ricavati dalle immagini originali, barra a otto tacche, token usati e rimasti, e un fagiolino per ogni senzu preso (`/compact` o `/clear`).
 - **Widget** nel browser, con le immagini originali (anche le GIF animate), la barra e un'animazione a schermo intero a ogni trasformazione.
 
+## Menu CCMOD nel terminale
+
+Da un clone del repo, con Node.js 18+ e Claude Code nel PATH, puoi provare
+il menu con `node bin/ccmod.js`. Su macOS e Linux puoi installare il comando
+`ccmod` con `npm install --global --omit=dev .` dalla radice del clone.
+
+```sh
+ccmod
+ccmod goku
+ccmod goku --continue
+ccmod default
+```
+
+Esegui il comando dalla cartella del progetto su cui vuoi lavorare.
+`ccmod goku` applica la status line e gli hook di Goku con `--settings`
+per la singola sessione. Il launcher lascia intatti i file
+`settings.json`. `ccmod default` avvia Claude con le tue impostazioni
+abituali e accetta anche un eventuale `--settings` personalizzato.
+
+L’installazione persistente di Goku descritta sotto resta disponibile.
+
 ## Installazione
 
 Serve Node 18 o superiore. Nessuna dipendenza da installare.

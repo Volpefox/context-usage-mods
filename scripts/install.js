@@ -15,39 +15,23 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { fwd, root, statusLine, gokuHooks, gokuSettings } = require('../src/goku-settings.js');
 
 const argv = process.argv.slice(2);
 const flag = (n) => argv.includes(n);
 const arg = (n, d) => { const i = argv.indexOf(n); return i >= 0 && argv[i + 1] ? argv[i + 1] : d; };
 
-const root = path.resolve(__dirname, '..');
 const settingsPath = path.resolve(arg('--settings', path.join(os.homedir(), '.claude', 'settings.json')));
 const backupPath = settingsPath + '.goku-backup.json';
-
-// Claude Code su Windows esegue il comando con Git Bash (o PowerShell): i backslash vanno evitati.
-const fwd = (p) => p.replace(/\\/g, '/');
-const quote = (p) => (/\s/.test(p) ? `"${p}"` : p);
-const statusLine = {
-  type: 'command',
-  command: `node ${quote(fwd(path.join(root, 'src', 'statusline.js')))}`,
-  padding: 0,
-  refreshInterval: 1, // 1 s: serve per far scorrere le animazioni anche quando la sessione è ferma
-};
-
-const senzuHook = {
-  matcher: 'compact|clear',
-  hooks: [{ type: 'command', command: `node ${quote(fwd(path.join(root, 'src', 'senzu-hook.js')))}` }],
-};
-const endHook = {
-  hooks: [{ type: 'command', command: `node ${quote(fwd(path.join(root, 'src', 'session-end-hook.js')))}` }],
-};
 const withSenzu = !flag('--no-senzu');
-const OUR_HOOKS = { SessionStart: ['senzu-hook.js', senzuHook], SessionEnd: ['session-end-hook.js', endHook] };
+const OUR_HOOKS = {
+  SessionStart: ['senzu-hook.js', gokuHooks.SessionStart],
+  SessionEnd: ['session-end-hook.js', gokuHooks.SessionEnd],
+};
 const wanted = () => Object.keys(OUR_HOOKS).filter((ev) => ev !== 'SessionStart' || withSenzu);
 
 if (flag('--print')) {
-  const hooks = {}; wanted().forEach((ev) => { hooks[ev] = [OUR_HOOKS[ev][1]]; });
-  console.log(JSON.stringify({ statusLine, hooks }, null, 2));
+  console.log(JSON.stringify(gokuSettings({ withSenzu }), null, 2));
   process.exit(0);
 }
 
@@ -114,7 +98,7 @@ removeAllOurHooks(settings);
 wanted().forEach((ev) => addOurHook(settings, ev));
 write(settings);
 console.log(`Installata in ${settingsPath}\n  ${statusLine.command}`);
-if (withSenzu) console.log(`Hook del senzu (dopo /compact e /clear):\n  ${senzuHook.hooks[0].command}`);
-console.log(`Hook di fine sessione (conversazioni chiuse nel widget):\n  ${endHook.hooks[0].command}`);
+if (withSenzu) console.log(`Hook del senzu (dopo /compact e /clear):\n  ${gokuHooks.SessionStart.hooks[0].command}`);
+console.log(`Hook di fine sessione (conversazioni chiuse nel widget):\n  ${gokuHooks.SessionEnd.hooks[0].command}`);
 console.log('Riavvia Claude Code (o apri una nuova sessione): la statusline compare in basso.');
 console.log('Widget nel browser:  npm run widget   →  http://127.0.0.1:4873');
